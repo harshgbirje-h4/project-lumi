@@ -1,0 +1,198 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;   /* critical: keeps the window see-through */
+  overflow: hidden;
+  font-family: 'Segoe UI', sans-serif;
+  user-select: none;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+#lumi-container {
+  position: relative;
+  /* width and height set dynamically */
+}
+
+#character-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 320px;
+  cursor: grab;
+}
+#character-layer:active {
+  cursor: grabbing;
+}
+#character-layer.collapsed {
+  height: 100px;
+  width: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+#vrm-container {
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* The layer itself captures clicks */
+}
+
+#ui-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#ui-layer > .interactive {
+  pointer-events: auto;
+}
+
+#chat-overlay {
+  position: absolute;
+  bottom: 10px; /* Small, perfect gap below her feet */
+  /* left is set dynamically in JS */
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+#chat-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+}
+
+#notepad-popup {
+  position: absolute;
+  /* top and left are now set dynamically in layoutManager.js */
+  width: 240px; 
+  max-height: 280px;
+  background: rgba(30, 30, 40, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  color: #e0e0e0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  user-select: text; /* Allow copy/pasting */
+  overflow: visible; /* Needed so the tail doesn't clip */
+}
+#notepad-popup.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-20px);
+}
+
+/* Speech bubble tail pointing towards the character on the right */
+#notepad-popup::after {
+  content: '';
+  position: absolute;
+  top: 30px;
+  right: -12px;
+  border-width: 12px 0 12px 12px;
+  border-style: solid;
+  border-color: transparent transparent transparent rgba(30, 30, 40, 0.95);
+}
+
+.notepad-header {
+  background: rgba(40, 40, 50, 0.95);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+#close-notepad {
+  background: none;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  font-size: 10px;
+  padding: 4px;
+}
+#notepad-content {
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-y: auto;
+  user-select: text;
+}
+
+#controls {
+  display: flex;
+  gap: 6px;
+  background: rgba(20,20,25,0.8);
+  padding: 6px;
+  border-radius: 10px;
+}
+#mic-btn {
+  border: none;
+  background: #333;
+  color: white;
+  border-radius: 8px;
+  width: 34px;
+  cursor: pointer;
+}
+#text-input {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  outline: none;
+  width: 160px;
+}
+
+/* Floating Radial Menu */
+#radial-menu {
+  position: absolute;
+  top: 50%;
+  /* Position relative to the center of the character, NOT the edge of the square window */
+  left: 65%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  background: rgba(20, 20, 30, 0.7);
+  padding: 8px;
+  border-radius: 20px;
+  backdrop-filter: blur(4px);
+}
+#radial-menu.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(10px);
+}
+.radial-item {
+  background: #333;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.radial-item:hover {
+  transform: scale(1.1);
+  background: #555;
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Lumi</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../node_modules/three/build/three.module.js",
+        "three/addons/": "../node_modules/three/examples/jsm/",
+        "@pixiv/three-vrm": "../node_modules/@pixiv/three-vrm/lib/three-vrm.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 
+    IMPORTANT CONCEPT: everything with class "interactive" will be told
+    to capture mouse clicks. Everything else (the transparent background)
+    lets clicks pass through to apps underneath. This is handled in renderer.js
+  -->
+  <div id="app">
+    <div id="lumi-container">
+      <div id="character-layer" class="interactive" data-state="idle">
+        <div id="vrm-container"></div>
+      </div>
+
+      <div id="ui-layer">
+        <div id="radial-menu" class="interactive hidden">
+          <button class="radial-item" data-action="chat" title="Chat">💬</button>
+          <button class="radial-item" data-action="voice" title="Voice">🎤</button>
+          <button class="radial-item" data-action="history" title="Chat History">📜</button>
+          <button class="radial-item" data-action="settings" title="Settings">⚙</button>
+          <button class="radial-item" data-action="hide" title="Hide">❌</button>
+        </div>
+
+        <div id="chat-overlay" class="interactive hidden">
+          <div id="controls">
+            <button id="mic-btn" title="Talk to Lumi">🎤</button>
+            <input id="text-input" type="text" placeholder="Ask Lumi..." />
+          </div>
+        </div>
+        
+        <!-- NEW Notepad Element for LLM responses -->
+        <div id="notepad-popup" class="interactive hidden">
+           <div class="notepad-header">
+             <span>Lumi's Notes</span>
+             <button id="close-notepad" title="Close">❌</button>
+           </div>
+           <div id="notepad-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="state.js"></script>
+  <script type="module" src="renderer.js"></script>
+</body>
+</html>

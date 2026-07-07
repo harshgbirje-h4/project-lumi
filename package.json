@@ -1,0 +1,32 @@
+{
+  "name": "desktop-companion",
+  "version": "0.1.0",
+  "description": "Lumi - floating AI desktop companion",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.lumi.companion",
+    "productName": "Lumi",
+    "files": [
+      "**/*"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    }
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.5.4",
+    "dotenv": "^17.4.2",
+    "three": "^0.185.1"
+  }
+}
