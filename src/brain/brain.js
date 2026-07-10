@@ -2,73 +2,47 @@
  * brain.js
  * 
  * The central orchestrator for Lumi's intelligence.
- * Receives input, builds context, routes to a skill, and returns a response.
+ * Receives input, builds context, requests plan from Gemini, 
+ * passes to Planner, then to ActionRouter.
  */
 
 import { buildContext, addHistory } from './contextBuilder.js';
-import { determineIntent } from './router.js';
-import { INTENTS, EMOTIONS } from './constants.js';
-import { executeDesktopCommand } from '../skills/desktopSkill.js';
-import { askLLM } from '../skills/llmSkill.js';
-import { remember, recall, forget, listMemory } from '../skills/memorySkill.js';
+import { generateResponse } from '../providers/geminiProvider.js';
+import { createPlan } from './planner.js';
+import { dispatchQueue } from './actionRouter.js';
+import { setState, AgentState } from './stateManager.js';
 
 export async function processInput(text) {
   // 1. Log user input
   addHistory('user', text);
+  setState(AgentState.LISTENING);
   
   // 2. Build Context
-  const context = buildContext();
+  const context = await buildContext();
   
-  // 3. Ask Router for Intent
-  const intent = determineIntent(text);
-  console.log(`[Brain] Intent determined: ${intent}`);
+  setState(AgentState.THINKING);
   
-  let responseObj = {
-    success: true,
-    intent: intent,
-    text: '',
-    emotion: EMOTIONS.NEUTRAL,
-    actions: []
-  };
-
-  // 4. Execute Skill based on Intent
-  switch (intent) {
-    case INTENTS.COMMAND:
-      responseObj.text = await executeDesktopCommand(text);
-      break;
-      
-    case INTENTS.MEMORY:
-      if (text.toLowerCase().startsWith('remember that ')) {
-        const memoryFact = text.substring('remember that '.length);
-        const parts = memoryFact.split(' is ');
-        if (parts.length === 2) {
-          responseObj.text = remember(parts[0].trim(), parts[1].trim());
-        } else {
-          responseObj.text = remember('fact', memoryFact);
-        }
-      } else if (text.toLowerCase().includes('what do you remember')) {
-        responseObj.text = listMemory();
-      } else {
-        responseObj = await askLLM(text, context);
-      }
-      break;
-
-    case INTENTS.SMALL_TALK:
-      responseObj.text = "Hello! I am Lumi, your desktop companion. How can I help you today?";
-      responseObj.emotion = EMOTIONS.HAPPY;
-      break;
-
-    case INTENTS.CODING:
-    case INTENTS.WRITING:
-    case INTENTS.QUESTION:
-    case INTENTS.UNKNOWN:
-    default:
-      // Default fallback is passing it to the general LLM skill
-      responseObj = await askLLM(text, context);
-      break;
+  // 3. Ask Gemini for Response & Plan
+  const geminiData = await generateResponse(text, context);
+  
+  if (!geminiData.success) {
+    setState(AgentState.ERROR, { error: geminiData.text });
+    return geminiData;
   }
+
+  // 4. Planner creates the Action Queue
+  setState(AgentState.PLANNING);
+  const actionQueue = createPlan(geminiData);
   
-  // 5. Log Lumi's response and return
-  addHistory('lumi', responseObj.text);
-  return responseObj;
+  // 5. Action Router executes the queue
+  if (actionQueue && actionQueue.length > 0) {
+    // We execute it asynchronously so we can return the text response immediately
+    dispatchQueue(actionQueue);
+  } else {
+    setState(AgentState.IDLE);
+  }
+
+  // 6. Log Lumi's response and return
+  addHistory('lumi', geminiData.text);
+  return geminiData;
 }

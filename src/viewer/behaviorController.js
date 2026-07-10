@@ -12,7 +12,16 @@ export const behaviorState = {
     [STATES.IDLE]: 1.0,
     [STATES.LISTENING]: 0.0,
     [STATES.THINKING]: 0.0,
-    [STATES.SPEAKING]: 0.0
+    [STATES.SPEAKING]: 0.0,
+    [STATES.PLANNING]: 0.0,
+    [STATES.EXECUTING]: 0.0,
+    [STATES.VERIFYING]: 0.0,
+    [STATES.WAITING]: 0.0,
+    [STATES.TYPING]: 0.0,
+    [STATES.READING_CLIPBOARD]: 0.0,
+    [STATES.OPENING_BROWSER]: 0.0,
+    [STATES.WAITING_CONFIRMATION]: 0.0,
+    [STATES.ERROR]: 0.0
   }
 };
 
@@ -63,6 +72,16 @@ eventBus.on(EVENTS.SPEECH_STARTED, () => {
 eventBus.on(EVENTS.SPEECH_FINISHED, () => {
   setLumiState(STATES.IDLE);
   setTimeout(() => setLumiEmotion(EMOTIONS.NEUTRAL), 2000); // Hold emotion briefly after speaking
+});
+
+eventBus.on('state-changed', ({ state, payload }) => {
+  // Map AgentState to STATES
+  const mappedState = Object.values(STATES).find(s => s.toUpperCase() === state) || STATES.IDLE;
+  setLumiState(mappedState);
+  
+  if (state === 'ERROR' && payload?.error) {
+    setLumiEmotion(EMOTIONS.CONFUSED);
+  }
 });
 
 // ---- UPDATE LOOP (Easing State Weights) ----

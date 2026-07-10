@@ -18,7 +18,16 @@ export const STATES = {
   IDLE: 'idle',
   LISTENING: 'listening',
   THINKING: 'thinking',
-  SPEAKING: 'speaking'
+  SPEAKING: 'speaking',
+  PLANNING: 'planning',
+  EXECUTING: 'executing',
+  VERIFYING: 'verifying',
+  WAITING: 'waiting',
+  TYPING: 'typing',
+  READING_CLIPBOARD: 'reading_clipboard',
+  OPENING_BROWSER: 'opening_browser',
+  WAITING_CONFIRMATION: 'waiting_confirmation',
+  ERROR: 'error'
 };
 
 export const EMOTIONS = {

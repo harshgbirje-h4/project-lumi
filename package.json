@@ -25,7 +25,9 @@
     }
   },
   "dependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.6",
     "@pixiv/three-vrm": "^3.5.4",
+    "active-win": "^8.2.1",
     "dotenv": "^17.4.2",
     "three": "^0.185.1"
   }

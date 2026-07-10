@@ -8,6 +8,7 @@
 import { behaviorState } from '../viewer/behaviorController.js';
 import { getFullMemoryContext } from '../skills/memorySkill.js';
 import { getSystemPrompt } from './personality.js';
+import { getFusedContext } from './contextFusion.js';
 
 // Simple history array for this session
 const conversationHistory = [];
@@ -23,13 +24,16 @@ export function getHistory() {
   return [...conversationHistory];
 }
 
-export function buildContext() {
+export async function buildContext() {
+  const fusedContext = await getFusedContext();
+  
   return {
     systemPrompt: getSystemPrompt(),
     time: new Date().toLocaleTimeString(),
     date: new Date().toLocaleDateString(),
     behaviorState: { ...behaviorState },
-    memory: getFullMemoryContext(),
-    recentHistory: [...conversationHistory]
+    longTermMemory: getFullMemoryContext(),
+    recentHistory: [...conversationHistory],
+    fusedContext // <--- Injection of absolute truth
   };
 }

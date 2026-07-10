@@ -1,40 +1,83 @@
-/**
- * desktopSkill.js
- * 
- * Handles OS-level interactions securely by delegating to the IPC bridge.
- * The actual child_process logic runs in main.js to keep the renderer sandboxed.
- */
+import { openApplication } from '../automation/windowManager.js';
 
-export async function executeDesktopCommand(intentText) {
-  const text = intentText.toLowerCase();
-  let cmd = '';
+const KNOWN_ACTIONS = ['OPEN_APP', 'CLOSE_APP', 'OPEN_BROWSER', 'OPEN_WEBSITE', 'SEARCH_GOOGLE', 'SEARCH_YOUTUBE', 'TYPE_TEXT', 'PASTE_TEXT'];
 
-  if (text.includes('chrome')) {
-    cmd = 'start chrome';
-  } else if (text.includes('vs code') || text.includes('vscode')) {
-    cmd = 'code';
-  } else if (text.includes('explorer')) {
-    cmd = 'explorer';
-  } else if (text.includes('downloads')) {
-    cmd = 'explorer %USERPROFILE%\\Downloads';
-  } else if (text.includes('calculator') || text.includes('calc')) {
-    cmd = 'calc';
-  } else if (text.includes('shutdown')) {
-    return "I cannot shut down your computer without a dedicated confirmation prompt.";
-  } else if (text.includes('restart')) {
-    return "I cannot restart your computer without a dedicated confirmation prompt.";
-  } else {
-    return `I don't know how to open that yet: ${intentText}`;
-  }
+export const executeDesktopCommand = async (action, params) => {
+  const result = {
+    success: false,
+    verified: false,
+    confidence: 1.0,
+    data: {},
+    nextAction: null,
+    retry: false,
+    error: null
+  };
 
-  try {
-    const result = await window.lumi.executeCommand(cmd);
-    if (result.success) {
-      return `I have opened it for you.`;
-    } else {
-      return `I tried to open it, but ran into an error: ${result.error}`;
+  if (action === 'OPEN_APP') {
+    let appName = params.app || params.name || params.text || params.application;
+    if (!appName && typeof params === 'object') {
+      appName = Object.values(params).find(val => typeof val === 'string' && !KNOWN_ACTIONS.includes(val));
     }
-  } catch (err) {
-    return `Failed to execute command: ${err.message}`;
+    
+    if (!appName || typeof appName !== 'string') {
+      result.error = "Could not determine app name from parameters.";
+      return result;
+    }
+    
+    // Map friendly names to Windows executables
+    const appMap = {
+      'edge': 'msedge',
+      'microsoft edge': 'msedge',
+      'edge browser': 'msedge',
+      'chrome': 'chrome',
+      'google chrome': 'chrome',
+      'firefox': 'firefox',
+      'notepad': 'notepad',
+      'word': 'winword',
+      'excel': 'excel',
+      'calculator': 'calc',
+      'spotify': 'spotify'
+    };
+    const lookup = appName.toLowerCase().trim();
+    const exeName = appMap[lookup] || appName;
+    
+    console.log(`[DesktopSkill] Opening application: ${appName} (exe: ${exeName})`);
+    try {
+      await openApplication(exeName);
+      result.success = true;
+      result.data = { appName };
+    } catch (err) {
+      result.error = err.message;
+    }
+    return result;
   }
-}
+
+  if (action === 'CLOSE_APP') {
+    let appName = params.app || params.name || params.text || params.application;
+    if (!appName && typeof params === 'object') {
+      appName = Object.values(params).find(val => typeof val === 'string' && !KNOWN_ACTIONS.includes(val));
+    }
+    
+    if (!appName || typeof appName !== 'string') {
+      result.error = "Could not determine app name to close.";
+      return result;
+    }
+    
+    console.log(`[DesktopSkill] Closing application: ${appName}`);
+    try {
+      const res = await window.lumi.closeApp(appName);
+      if (res && res.success) {
+        result.success = true;
+        result.data = { appName };
+      } else {
+        result.error = res?.error || `Could not close ${appName}`;
+      }
+    } catch (err) {
+      result.error = err.message;
+    }
+    return result;
+  }
+  
+  result.error = "Unknown desktop action.";
+  return result;
+};
