@@ -77,6 +77,7 @@ Focused Window: ${focusedWinStr}
 Editable Field Active: ${editableStr}
 Browser State: ${browserStr}
 Running Apps: ${runningAppsStr}
+Clipboard Content: ${osContext.clipboardContent || 'Empty'}
 
 RECENT HISTORY:
 ${recentHistory.map(h => `${h.role}: ${h.text}`).join('\n')}
